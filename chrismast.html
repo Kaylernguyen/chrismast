@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1a0b16">
+<title>A Christmas Surprise</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Poppins:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{--gold:#e8c27a;--gold2:#f6dca6;--ink:#fbf3e4;--card:rgba(30,12,24,.62);--line:rgba(232,194,122,.28)}
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:#0b1026;color:var(--ink);overflow:hidden;font-family:Poppins,system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+  #bg{position:fixed;inset:0;width:100%;height:100%;display:block}
+  .serif{font-family:'Cormorant Garamond',Georgia,serif}
+  .kicker{font-size:11px;letter-spacing:.28em;text-transform:uppercase;color:var(--gold)}
+  h1,h2{font-family:'Cormorant Garamond',Georgia,serif;font-weight:500;margin:.3em 0 .4em;line-height:1.15}
+  h1{font-size:clamp(32px,8vw,56px)} h2{font-size:clamp(28px,7vw,44px)}
+  h1 em,h2 em{color:var(--gold);font-style:italic}
+  p{line-height:1.65;margin:.4em 0}
+  .btn{font:500 13px Poppins,sans-serif;letter-spacing:.14em;text-transform:uppercase;border:0;border-radius:999px;padding:14px 28px;cursor:pointer;color:#2a1208;background:linear-gradient(135deg,var(--gold2),var(--gold));box-shadow:0 10px 30px rgba(232,194,122,.25)}
+  .btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line);box-shadow:none}
+
+  /* scenes */
+  .scene{position:fixed;inset:0;overflow-y:auto;display:flex;flex-direction:column;align-items:center;padding:calc(70px + env(safe-area-inset-top)) 20px calc(120px + env(safe-area-inset-bottom));text-align:center;opacity:0;visibility:hidden;transform:translateY(18px);transition:opacity .9s,transform .9s,visibility .9s}
+  .scene.active{opacity:1;visibility:visible;transform:none}
+  .scene>.inner{margin:auto 0;width:100%;max-width:560px;text-shadow:0 2px 14px rgba(0,0,0,.6)}
+  .shade{position:fixed;inset:0;background:radial-gradient(ellipse at 50% 45%,rgba(20,6,16,.55),rgba(10,4,12,.85));opacity:0;transition:opacity 1.2s;pointer-events:none}
+  body.content .shade{opacity:1;background:linear-gradient(rgba(10,4,12,.75),rgba(10,4,12,.2) 45%,transparent 60%)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:28px 24px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 20px 60px rgba(0,0,0,.4)}
+  .hint{font-size:12px;opacity:.6;margin-top:14px}
+
+  /* top + nav */
+  #brand{position:fixed;top:calc(16px + env(safe-area-inset-top));left:18px;font-size:11px;letter-spacing:.3em;color:var(--gold);z-index:3}
+  #musicBtn{position:fixed;top:calc(10px + env(safe-area-inset-top));right:14px;z-index:3;width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:rgba(20,8,16,.5);color:var(--gold);font-size:16px;cursor:pointer}
+  #nav{position:fixed;left:0;right:0;bottom:0;padding:14px 20px calc(18px + env(safe-area-inset-bottom));display:flex;align-items:center;justify-content:space-between;gap:12px;z-index:3;opacity:0;pointer-events:none;transition:opacity .8s;background:linear-gradient(transparent,rgba(10,4,12,.8))}
+  body.content #nav{display:none}
+  #dots{display:flex;gap:7px}
+  #dots i{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.2);transition:all .4s}
+  #dots i.on{background:var(--gold);width:16px;border-radius:4px}
+  #back{background:none;border:0;color:var(--ink);opacity:.6;font-size:22px;cursor:pointer;width:40px}
+  #next{padding:12px 22px}
+
+  /* gifts */
+  .gifts{display:flex;justify-content:center;gap:18px;margin:26px 0 10px;flex-wrap:wrap}
+  .gift{position:relative;width:88px;height:96px;cursor:pointer;transition:transform .3s}
+  .gift:active{transform:scale(.95)}
+  .gift .box{position:absolute;bottom:0;left:6px;right:6px;height:62px;border-radius:6px;background:var(--c)}
+  .gift .lid{position:absolute;top:18px;left:0;right:0;height:20px;border-radius:5px;background:var(--c);filter:brightness(1.15);transition:transform .7s cubic-bezier(.3,1.6,.5,1),opacity .7s}
+  .gift .rib{position:absolute;left:50%;width:12px;margin-left:-6px;top:18px;bottom:0;background:var(--gold)}
+  .gift .bow{position:absolute;left:50%;top:2px;transform:translateX(-50%);font-size:22px;transition:transform .7s,opacity .7s}
+  .gift.open .lid,.gift.open .bow{transform:translateY(-50px) rotate(-25deg);opacity:0}
+  .gift.open{animation:none}
+  .gift:not(.open){animation:wiggle 2.4s infinite}
+  .gift:nth-child(2){animation-delay:.4s}.gift:nth-child(3){animation-delay:.8s}
+  @keyframes wiggle{0%,80%,100%{transform:rotate(0)}85%{transform:rotate(-5deg)}90%{transform:rotate(5deg)}95%{transform:rotate(-3deg)}}
+  #giftMsg{min-height:110px;transition:opacity .6s}
+  #giftMsg h3{font-family:'Cormorant Garamond',Georgia,serif;font-size:24px;font-weight:600;margin:6px 0;color:var(--gold2)}
+
+  /* letter */
+  #envelope{width:240px;height:160px;margin:30px auto 10px;position:relative;cursor:pointer;transition:transform .8s,opacity .8s}
+  #envelope .body{position:absolute;inset:0;background:#e9dcc3;border-radius:8px;box-shadow:0 20px 40px rgba(0,0,0,.4)}
+  #envelope .flap{position:absolute;inset:0 0 auto 0;height:95px;background:#d9c7a6;clip-path:polygon(0 0,100% 0,50% 100%);border-radius:8px 8px 0 0;transform-origin:top;transition:transform .8s}
+  #envelope .seal{position:absolute;left:50%;top:78px;transform:translate(-50%,-50%);width:38px;height:38px;border-radius:50%;background:#a3271f;color:var(--gold2);display:grid;place-items:center;font-size:16px;box-shadow:0 3px 8px rgba(0,0,0,.3)}
+  #envelope.open .flap{transform:rotateX(180deg)}
+  #envelope.gone{transform:translateY(60px) scale(.8);opacity:0;pointer-events:none}
+  #paper{display:none;text-align:left;background:#f7efe0;color:#3a2418;border-radius:6px;padding:30px 26px;box-shadow:0 20px 60px rgba(0,0,0,.5);font-family:'Cormorant Garamond',Georgia,serif;font-size:20px;line-height:1.55;white-space:pre-line;animation:rise 1s ease both}
+  #paper .sig{text-align:right;font-style:italic;margin-top:14px}
+  @keyframes rise{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
+
+  /* memories */
+  .strip{display:flex;gap:18px;overflow-x:auto;scroll-snap-type:x mandatory;padding:20px 10vw 26px;margin:0 -20px;scrollbar-width:none}
+  .strip::-webkit-scrollbar{display:none}
+  .polaroid{flex:0 0 auto;width:220px;scroll-snap-align:center;background:#fbf6ec;color:#3a2418;padding:12px 12px 16px;border-radius:4px;box-shadow:0 14px 30px rgba(0,0,0,.45);transform:rotate(var(--r))}
+  .polaroid .ph{width:100%;aspect-ratio:1;border-radius:2px;background:linear-gradient(135deg,#7a2235,#2b1a3a);display:grid;place-items:center;font-size:54px;overflow:hidden}
+  .polaroid img{width:100%;height:100%;object-fit:cover}
+  .polaroid .cap{font-family:'Cormorant Garamond',Georgia,serif;font-size:19px;margin-top:10px}
+  .polaroid .date{font-size:11px;opacity:.55;letter-spacing:.1em}
+
+  /* globe */
+  #globeWrap{position:relative;width:250px;height:290px;margin:20px auto 0;cursor:pointer}
+  #globe{position:absolute;left:5px;top:0;width:240px;height:240px;border-radius:50%;box-shadow:inset 0 0 30px rgba(255,255,255,.15),0 0 50px rgba(232,194,122,.15)}
+  #globeBase{position:absolute;left:30px;right:30px;bottom:0;height:62px;background:linear-gradient(#a3271f,#5c120d);clip-path:polygon(12% 0,88% 0,100% 100%,0 100%);border-top:4px solid var(--gold)}
+  #wish{min-height:90px;transition:opacity 1s}
+
+  /* reasons */
+  .reasons{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px;margin-top:22px}
+  .reason{height:130px;perspective:800px;cursor:pointer}
+  .reason .in{position:relative;width:100%;height:100%;transition:transform .8s;transform-style:preserve-3d}
+  .reason.flip .in{transform:rotateY(180deg)}
+  .reason .f,.reason .b{position:absolute;inset:0;border-radius:16px;display:grid;place-items:center;padding:12px;backface-visibility:hidden;-webkit-backface-visibility:hidden;border:1px solid var(--line)}
+  .reason .f{background:linear-gradient(135deg,rgba(163,39,31,.7),rgba(60,14,30,.8));font-family:'Cormorant Garamond',Georgia,serif;font-size:26px;color:var(--gold2)}
+  .reason .b{background:var(--card);transform:rotateY(180deg);font-size:14px;line-height:1.45}
+
+  /* finale */
+  #hud{position:fixed;left:0;right:0;top:calc(56px + env(safe-area-inset-top));text-align:center;font-family:'Cormorant Garamond',Georgia,serif;font-size:20px;line-height:1.35;text-shadow:0 2px 12px #000;opacity:0;transition:opacity .6s;pointer-events:none;padding:0 20px}
+  #hud b{display:block;color:var(--gold2);font-size:30px;font-weight:600}
+  #finale h1{font-size:clamp(38px,10vw,66px)}
+  #finale>.inner{margin:0}
+  #finale{padding-top:calc(60px + env(safe-area-inset-top))}
+  #replay{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom))}
+  .fade-in{animation:rise 1.4s ease both}
+</style>
+</head>
+<body>
+<canvas id="bg"></canvas>
+<div class="shade"></div>
+<div id="brand">✦ FOR YOU</div>
+<button id="musicBtn" aria-label="Toggle music">♪</button>
+
+<!-- 0 · intro -->
+<section class="scene active" data-i="0">
+  <div class="inner">
+    <div class="kicker">A Christmas Surprise</div>
+    <h1 id="introLine"></h1>
+    <p style="opacity:.75" id="introSub"></p>
+    <div style="margin-top:26px"><button class="btn" id="enter">Let's play 🎁</button></div>
+    <p class="hint">🔊 best with sound on</p>
+  </div>
+</section>
+
+<!-- 1 · welcome -->
+<section class="scene" data-i="1">
+  <div class="inner card">
+    <div class="kicker">Scene 01 · Welcome</div>
+    <h2 id="dear"></h2>
+    <p id="greeting" class="serif" style="font-size:21px"></p>
+    <p id="santa" style="font-size:14px;opacity:.75;margin-top:18px"></p>
+  </div>
+</section>
+
+<!-- 2 · gifts -->
+<section class="scene" data-i="2">
+  <div class="inner">
+    <div class="kicker">Scene 02 · Under the tree</div>
+    <h2>Three little <em>gifts</em></h2>
+    <div class="gifts" id="gifts"></div>
+    <div id="giftMsg" class="card" style="opacity:0"></div>
+    <p class="hint" id="giftHint">Tap a present to open it</p>
+  </div>
+</section>
+
+<!-- 3 · letter -->
+<section class="scene" data-i="3">
+  <div class="inner">
+    <div class="kicker">✦ One more thing ✦</div>
+    <h2>Something I wanted to <em>say</em></h2>
+    <div id="envelope"><div class="body"></div><div class="flap"></div><div class="seal">❤</div></div>
+    <p class="hint" id="envHint">Tap the envelope</p>
+    <div id="paper"></div>
+  </div>
+</section>
+
+<!-- 4 · memories -->
+<section class="scene" data-i="4">
+  <div class="inner">
+    <div class="kicker">Scene 04 · Memories</div>
+    <h2>Moments that <em>glow</em></h2>
+    <div class="strip" id="strip"></div>
+    <p class="hint">Swipe through ✦</p>
+  </div>
+</section>
+
+<!-- 5 · globe -->
+<section class="scene" data-i="5">
+  <div class="inner">
+    <div class="kicker">Scene 05 · Snow globe</div>
+    <h2>Shake it for a <em>wish</em></h2>
+    <div id="globeWrap"><canvas id="globe" width="480" height="480"></canvas><div id="globeBase"></div></div>
+    <div id="wish" class="serif" style="font-size:21px;opacity:0"></div>
+    <p class="hint" id="globeHint">Tap the globe (or shake your phone)</p>
+  </div>
+</section>
+
+<!-- 6 · reasons -->
+<section class="scene" data-i="6">
+  <div class="inner">
+    <div class="kicker">Scene 06 · Reasons</div>
+    <h2 id="reasonsTitle"></h2>
+    <div class="reasons" id="reasons"></div>
+    <p class="hint">Tap each card</p>
+  </div>
+</section>
+
+<!-- 7 · finale -->
+<section class="scene" data-i="7" id="finale">
+  <div class="inner">
+    <div class="kicker">✦ Merry Christmas ✦</div>
+    <h1 id="finTitle"></h1><div id="finSub" class="serif" style="font-size:26px;font-style:italic;color:var(--gold2);margin-top:-6px"></div>
+    <p id="finText" class="serif" style="font-size:22px"></p>
+    <p id="finSig" class="serif" style="font-size:22px;font-style:italic;color:var(--gold2);margin-top:18px"></p>
+    
+  </div>
+</section>
+
+<div id="hud"></div>
+<nav id="nav"><button id="back" aria-label="Back">‹</button><div id="dots"></div><button class="btn" id="next">Next</button></nav>
+
+<script>
+// ======================= PERSONALISE HERE =======================
+const CONFIG = {
+  to:   "Sophia",   // her name
+  from: "Kayler",    // you
+
+  // start screen
+  introLine: "I have a little something for you…",
+  introSub2: "But first, help me decorate the tree 🎄",
+
+  // letter (shown after the tree is finished)
+  letter:
+`Dear {to},
+
+I'm not always the best at saying these things out loud, so I'm writing them here instead.
+
+I just wanted to say thank you for being such a great friend. Thanks for helping me out at work, for the chocolate, and for always being so kind.
+
+hehe.`,
+
+  // ending screen
+  finaleTitle: "Merry Christmas, {to}",
+  finaleSub:   "& family",
+  finaleText:  "Wishing you and your whole family a warm, happy Christmas and a wonderful New Year 🎄",
+  signature:   "~ {from}",
+
+  music: "song.mp3",
+};
+// ================================================================
+
+const fmt = s => s.replace(/\{to\}/g, CONFIG.to).replace(/\{from\}/g, CONFIG.from);
+const $ = id => document.getElementById(id);
+const TAU = Math.PI * 2, rand = (a, b) => a + Math.random() * (b - a);
+
+// ---------- fill content ----------
+$('introLine').textContent = fmt(CONFIG.introLine);
+$('introSub').textContent = fmt(CONFIG.introSub2 || CONFIG.introSub);
+$('dear').innerHTML = `Dear <em>${fmt(CONFIG.to)}</em>,`;
+$('greeting').textContent = fmt(CONFIG.greeting || '');
+$('santa').textContent = fmt(CONFIG.santa || '');
+$('reasonsTitle').innerHTML = CONFIG.reasonsTitle || '';
+$('finTitle').textContent = fmt(CONFIG.finaleTitle);
+$('finSub').textContent = fmt(CONFIG.finaleSub || '');
+$('finText').textContent = fmt(CONFIG.finaleText);
+$('finSig').textContent = fmt(CONFIG.signature);
+
+// gifts
+const giftColors = ['#a3271f', '#1f6b4a', '#7a3fa0', '#1f4f8a'];
+let opened = 0;
+(CONFIG.gifts || []).forEach((g, i) => {
+  const el = document.createElement('div');
+  el.className = 'gift'; el.style.setProperty('--c', giftColors[i % giftColors.length]);
+  el.innerHTML = '<div class="box"></div><div class="rib"></div><div class="lid"></div><div class="bow">🎀</div>';
+  el.onclick = () => {
+    if (!el.classList.contains('open')) { el.classList.add('open'); opened++; chime(); }
+    const m = $('giftMsg'); m.style.opacity = 0;
+    setTimeout(() => { m.innerHTML = `<h3>${fmt(g.title)}</h3><p>${fmt(g.text)}</p>`; m.style.opacity = 1; }, 250);
+    if (opened === (CONFIG.gifts || []).length) $('giftHint').textContent = 'All opened ✦';
+  };
+  $('gifts').appendChild(el);
+});
+
+// letter
+$('envelope').onclick = () => {
+  const e = $('envelope'); if (e.classList.contains('open')) return;
+  e.classList.add('open'); chime();
+  setTimeout(() => { e.classList.add('gone'); $('envHint').style.display = 'none'; }, 900);
+  setTimeout(() => { e.style.display = 'none'; typeLetter(); }, 1600);
+};
+function typeLetter() {
+  const p = $('paper'); p.style.display = 'block'; p.textContent = '';
+  const text = fmt(CONFIG.letter || ''); let i = 0;
+  const tick = () => {
+    i += 2; p.textContent = text.slice(0, i);
+    if (i < text.length) setTimeout(tick, 28);
+    else { const s = document.createElement('div'); s.className = 'sig'; s.textContent = fmt('— {from}'); p.appendChild(s);
+      const c = document.createElement('div'); c.style.cssText = 'text-align:center;margin-top:22px'; c.innerHTML = '<button class="btn">Continue ✦</button>'; c.firstChild.onclick = () => go(scenes.length - 1); p.appendChild(c); }
+  };
+  tick();
+}
+
+// memories
+(CONFIG.memories || []).forEach((m, i) => {
+  const el = document.createElement('div');
+  el.className = 'polaroid'; el.style.setProperty('--r', (i % 2 ? 2.5 : -2.5) + 'deg');
+  el.innerHTML = `<div class="ph">${m.photo ? `<img src="${m.photo}" alt="">` : (m.emoji || '✨')}</div>
+    <div class="cap"></div><div class="date"></div>`;
+  el.querySelector('.cap').textContent = fmt(m.caption);
+  el.querySelector('.date').textContent = m.date || '';
+  $('strip').appendChild(el);
+});
+
+// reasons
+(CONFIG.reasons || []).forEach((r, i) => {
+  const el = document.createElement('div');
+  el.className = 'reason';
+  el.innerHTML = `<div class="in"><div class="f">#${i + 1} ✦</div><div class="b"></div></div>`;
+  el.querySelector('.b').textContent = fmt(r);
+  el.onclick = () => { el.classList.toggle('flip'); chime(); };
+  $('reasons').appendChild(el);
+});
+
+// ---------- scene navigation ----------
+const scenes = [...document.querySelectorAll('.scene')];
+let cur = 0;
+for (let i = 1; i < scenes.length; i++) $('dots').appendChild(document.createElement('i'));
+function go(n) {
+  n = Math.max(0, Math.min(scenes.length - 1, n));
+  scenes[cur].classList.remove('active'); cur = n; scenes[cur].classList.add('active');
+  scenes[cur].scrollTop = 0;
+  document.body.classList.toggle('content', cur > 0);
+  [...$('dots').children].forEach((d, i) => d.classList.toggle('on', i === cur - 1));
+  $('next').style.visibility = cur === scenes.length - 1 ? 'hidden' : 'visible';
+  $('next').textContent = cur === scenes.length - 2 ? 'Finale ✦' : 'Next';
+  finale = cur === scenes.length - 1;
+  
+}
+$('next').onclick = () => go(cur + 1);
+$('back').onclick = () => go(cur - 1);
+$('enter').onclick = () => { startMusic(); startGame(); };
+
+
+// ---------- music (Web Audio chimes, or an mp3) ----------
+let actx, master, musicOn = false, songTimer, audioEl;
+const F = n => 440 * Math.pow(2, (n - 69) / 12);
+const N = { C5: 72, D5: 74, E5: 76, F5: 77, G5: 79, A5: 81, C6: 84, G4: 67, B4: 71 };
+const SONG = ('E5 1,E5 1,E5 2,E5 1,E5 1,E5 2,E5 1,G5 1,C5 1.5,D5 .5,E5 4,' +
+  'F5 1,F5 1,F5 1.5,F5 .5,F5 1,E5 1,E5 1,E5 .5,E5 .5,E5 1,D5 1,D5 1,E5 1,D5 2,G5 2,' +
+  'E5 1,E5 1,E5 2,E5 1,E5 1,E5 2,E5 1,G5 1,C5 1.5,D5 .5,E5 4,' +
+  'F5 1,F5 1,F5 1.5,F5 .5,F5 1,E5 1,E5 1,E5 .5,E5 .5,G5 1,G5 1,F5 1,D5 1,C5 4,R 2')
+  .split(',').map(s => { const [n, d] = s.split(' '); return [n, +d]; });
+const BEAT = 0.26;
+
+function bell(freq, at, dur, vol = 0.18) {
+  [[1, 1], [2.01, 0.25], [3.02, 0.08]].forEach(([m, v]) => {
+    const o = actx.createOscillator(), g = actx.createGain();
+    o.type = 'sine'; o.frequency.value = freq * m;
+    g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(vol * v, at + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, at + Math.max(0.5, dur * 1.6));
+    o.connect(g).connect(master); o.start(at); o.stop(at + dur * 1.6 + 0.6);
+  });
+}
+function playSong() {
+  if (!musicOn) return;
+  let at = actx.currentTime + 0.1;
+  for (const [n, d] of SONG) { if (n !== 'R') bell(F(N[n]), at, d * BEAT); at += d * BEAT; }
+  songTimer = setTimeout(playSong, (at - actx.currentTime - 0.1) * 1000);
+}
+function ensureAudio() {
+  if (!actx) { actx = new (window.AudioContext || window.webkitAudioContext)(); master = actx.createGain(); master.gain.value = 0.7; master.connect(actx.destination); }
+  if (actx.state === 'suspended') actx.resume();
+}
+function startMusic() {
+  musicOn = true; $('musicBtn').textContent = '❚❚';
+  if (CONFIG.music) { audioEl = audioEl || Object.assign(new Audio(CONFIG.music), { loop: true }); audioEl.play().catch(() => {}); return; }
+  ensureAudio(); master.gain.setTargetAtTime(0.7, actx.currentTime, 0.1); clearTimeout(songTimer); playSong();
+}
+function stopMusic() {
+  musicOn = false; $('musicBtn').textContent = '♪';
+  if (audioEl) audioEl.pause();
+  if (actx) { master.gain.setTargetAtTime(0, actx.currentTime, 0.1); clearTimeout(songTimer); }
+}
+$('musicBtn').onclick = () => musicOn ? stopMusic() : startMusic();
+function chime() {
+  try { ensureAudio(); const at = actx.currentTime; bell(F(N.C6), at, 0.4, 0.08); bell(F(N.G5), at + 0.08, 0.4, 0.06); } catch (_) {}
+}
+
+
+// ---------- the game: catch ornaments, then the star ----------
+const NEED = 12, PALETTE = ['#c0392b', '#e8c27a', '#2f6fd6', '#d65db1', '#f4f4f4', '#2bb673'];
+const PENTA = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24, 26, 28];
+let state = 'intro', caught = 0, attached = [], falling = [], flyers = [], spawnT = 0, starObj = null, starPlaced = false, TG = { x: 0, base: 0, h: 1 };
+const hud = $('hud');
+function updHud() {
+  hud.innerHTML = state === 'play' ? `Tap the falling ornaments<b>${caught} / ${NEED}</b>`
+    : state === 'star' ? `Last one — catch the star!<b>⭐</b>` : '';
+  hud.style.opacity = hud.innerHTML ? 1 : 0;
+}
+function startGame() { scenes[cur].classList.remove('active'); state = 'play'; spawnT = 0.3; updHud(); }
+function note(k) { try { ensureAudio(); bell(F(72 + PENTA[k % PENTA.length]), actx.currentTime, 0.5, 0.12); } catch (_) {} }
+function slotPos(i) {
+  const { x, base, h } = TG, f = 0.08 + ((i * 0.381) % 0.8);
+  const yy = base - h * 0.06 - f * h * 0.86, hw = h * 0.34 * (1 - f * 0.95);
+  return [x + Math.sin(i * 2.7) * hw * 0.75, yy, h * 0.022];
+}
+function starPos() { return [TG.x, TG.base - TG.h * 0.99, TG.h * 0.065]; }
+function drawBauble(x, y, r, c) {
+  ctx.fillStyle = '#c9a85a'; ctx.fillRect(x - r * 0.3, y - r * 1.25, r * 0.6, r * 0.4);
+  const gr = ctx.createRadialGradient(x - r * 0.3, y - r * 0.3, r * 0.1, x, y, r);
+  gr.addColorStop(0, '#fff'); gr.addColorStop(0.3, c); gr.addColorStop(1, '#00000080');
+  ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill();
+}
+function drawStarShape(x, y, r) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(Math.sin(t * 2) * 0.2);
+  ctx.shadowColor = '#ffd76a'; ctx.shadowBlur = 25; ctx.fillStyle = '#ffe08a'; ctx.beginPath();
+  for (let i = 0; i < 10; i++) { const a = i * TAU / 10 - Math.PI / 2, rr = (i % 2 ? 0.42 : 1) * r; ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); }
+  ctx.fill(); ctx.restore();
+}
+function pop(x, y, c) { for (let i = 0; i < 18; i++) { const a = rand(0, TAU), v = rand(40, 120); sparks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: rand(0.5, 0.9), c }); } }
+
+addEventListener('pointerdown', e => {
+  if (state !== 'play' && state !== 'star') return;
+  if (e.target.closest('button')) return;
+  const x = e.clientX, y = e.clientY;
+  if (state === 'star') {
+    if (starObj && Math.hypot(x - starObj.dx, y - starObj.y) < 70) {
+      flyers.push({ sx: starObj.dx, sy: starObj.y, r0: 26, c: 'star', slot: -1, k: 0 });
+      pop(starObj.dx, starObj.y, '#ffd76a'); starObj = null; state = 'done'; note(12); updHud();
+    }
+    return;
+  }
+  let best = null, bd = 1e9;
+  for (const o of falling) { const d = Math.hypot(x - o.x, y - o.y); if (d < o.r + 30 && d < bd) { bd = d; best = o; } }
+  if (!best) return;
+  falling.splice(falling.indexOf(best), 1);
+  const slot = caught++;
+  flyers.push({ sx: best.x, sy: best.y, r0: best.r, c: best.c, slot, k: 0 });
+  note(slot); pop(best.x, best.y, best.c); navigator.vibrate?.(20);
+  if (caught === NEED) { state = 'star'; falling = []; starObj = { y: -40, dx: W / 2 }; }
+  updHud();
+});
+
+function gameFrame(dt) {
+  if (state === 'play') {
+    spawnT -= dt;
+    if (spawnT <= 0) {
+      spawnT = rand(0.55, 0.95);
+      falling.push({ x: rand(0.12, 0.88) * W, y: -24, v: rand(70, 115), r: rand(15, 20), c: PALETTE[Math.floor(rand(0, PALETTE.length))], p: rand(0, TAU) });
+    }
+  }
+  for (let i = falling.length - 1; i >= 0; i--) {
+    const o = falling[i]; o.y += o.v * dt; o.x += Math.sin(t * 2 + o.p) * 18 * dt;
+    if (o.y > H + 30) { falling.splice(i, 1); continue; }
+    drawBauble(o.x, o.y, o.r, o.c);
+  }
+  if (starObj) {
+    starObj.y += 55 * dt; if (starObj.y > H * 0.85) starObj.y = -40;
+    starObj.dx = W / 2 + Math.sin(t * 1.3) * W * 0.25;
+    drawStarShape(starObj.dx, starObj.y, 26);
+  }
+  for (let i = flyers.length - 1; i >= 0; i--) {
+    const f = flyers[i]; f.k = Math.min(1, f.k + dt * 1.6);
+    const [tx, ty, tr] = f.slot >= 0 ? slotPos(f.slot) : starPos();
+    const e = 1 - Math.pow(1 - f.k, 3);
+    const x = f.sx + (tx - f.sx) * e, y = f.sy + (ty - f.sy) * e - Math.sin(f.k * Math.PI) * 70, r = f.r0 + (tr - f.r0) * e;
+    if (f.slot >= 0) drawBauble(x, y, r, f.c); else drawStarShape(x, y, r);
+    if (f.k >= 1) {
+      flyers.splice(i, 1);
+      if (f.slot >= 0) attached[f.slot] = f.c;
+      else { starPlaced = true; setTimeout(() => go(3), 1600); }
+    }
+  }
+}
+
+// ---------- background: night village ----------
+const cv = $('bg'), ctx = cv.getContext('2d');
+let W, H, t = 0, finale = false, fireworksUntil = 0;
+let stars, houses, pines, flakes = [], sparks = [], hearts = [];
+let px = 0, py = 0, tpx = 0, tpy = 0, glow = 0, starBurst = false;
+
+function build() {
+  stars = Array.from({ length: 140 }, () => ({ x: Math.random(), y: Math.random() * 0.6, s: rand(0.5, 1.6), p: rand(0, TAU) }));
+  houses = []; let x = -0.05;
+  while (x < 1.05) {
+    const w = rand(0.07, 0.12);
+    houses.push({ x, w, h: rand(0.06, 0.1), win: Math.random() < 0.85, p: rand(0, TAU), layer: Math.random() < 0.5 ? 0 : 1 });
+    x += w + rand(0.02, 0.09);
+  }
+  pines = Array.from({ length: 26 }, () => ({ x: rand(-0.05, 1.05), h: rand(0.07, 0.16), layer: Math.random() < 0.5 ? 0 : 1 }));
+  flakes = Array.from({ length: Math.round(Math.min(220, W * H / 5000)) }, () => newFlake(true));
+}
+function newFlake(any) { return { x: Math.random() * W, y: any ? Math.random() * H : -10, r: rand(0.8, 2.8), v: rand(18, 50), p: rand(0, TAU) }; }
+function resize() {
+  const dpr = Math.min(devicePixelRatio || 1, 2);
+  W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  build();
+}
+addEventListener('resize', resize); resize();
+addEventListener('pointermove', e => { tpx = e.clientX / W - 0.5; tpy = e.clientY / H - 0.5; });
+addEventListener('deviceorientation', e => { if (e.gamma != null) { tpx = Math.max(-0.5, Math.min(0.5, e.gamma / 60)); tpy = Math.max(-0.5, Math.min(0.5, (e.beta - 45) / 90)); } });
+
+function drawHouse(h, gy, scale, off, dark) {
+  const x = (h.x + off) * W, w = h.w * W * scale, hh = h.h * H * scale, y = gy - hh;
+  ctx.fillStyle = dark; ctx.fillRect(x, y, w, hh);
+  ctx.beginPath(); ctx.moveTo(x - w * 0.1, y); ctx.lineTo(x + w / 2, y - hh * 0.6); ctx.lineTo(x + w * 1.1, y); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = 'rgba(240,244,255,.85)';
+  ctx.beginPath(); ctx.moveTo(x - w * 0.1, y); ctx.lineTo(x + w / 2, y - hh * 0.6); ctx.lineTo(x + w * 1.1, y); ctx.lineTo(x + w / 2, y - hh * 0.45); ctx.closePath(); ctx.fill();
+  if (h.win) {
+    const a = 0.75 + 0.25 * Math.sin(t * 2 + h.p);
+    ctx.save(); ctx.shadowColor = '#ffb54a'; ctx.shadowBlur = 14 * scale;
+    ctx.fillStyle = `rgba(255,200,110,${a})`;
+    const ww = w * 0.22;
+    ctx.fillRect(x + w * 0.18, y + hh * 0.3, ww, ww); ctx.fillRect(x + w * 0.6, y + hh * 0.3, ww, ww);
+    ctx.restore();
+  }
+}
+function drawPine(x, base, h, col) {
+  ctx.fillStyle = col;
+  for (let i = 0; i < 3; i++) {
+    const b = base - i * h * 0.28, hw = h * (0.32 - i * 0.07);
+    ctx.beginPath(); ctx.moveTo(x - hw, b); ctx.lineTo(x + hw, b); ctx.lineTo(x, b - h * 0.5); ctx.closePath(); ctx.fill();
+  }
+}
+function bigTree(x, base, h) {
+  TG = { x, base, h };
+  ctx.fillStyle = '#3b2416'; ctx.fillRect(x - h * 0.04, base - h * 0.06, h * 0.08, h * 0.08);
+  const tiers = 4, lvl = [];
+  for (let i = 0; i < tiers; i++) {
+    const b = base - h * 0.04 - i * h * 0.2, hw = h * (0.36 - i * 0.075), top = b - h * 0.34;
+    lvl.push({ b, hw, top });
+    const gr = ctx.createLinearGradient(x - hw, 0, x + hw, 0);
+    gr.addColorStop(0, '#0f3a26'); gr.addColorStop(0.5, '#1d6b43'); gr.addColorStop(1, '#0f3a26');
+    ctx.fillStyle = gr; ctx.beginPath(); ctx.moveTo(x - hw, b); ctx.quadraticCurveTo(x, b + h * 0.03, x + hw, b); ctx.lineTo(x, top); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = 'rgba(240,246,255,.85)';
+    ctx.beginPath(); ctx.moveTo(x - hw, b); ctx.quadraticCurveTo(x, b + h * 0.03, x + hw, b); ctx.quadraticCurveTo(x, b - h * 0.015, x - hw, b); ctx.fill();
+  }
+  const pos = f => { const yy = base - h * 0.06 - f * h * 0.86, hw = h * 0.34 * (1 - f * 0.95); return [yy, hw]; };
+  // garland
+  ctx.strokeStyle = `rgba(232,194,122,${0.35 + 0.5 * glow})`; ctx.lineWidth = Math.max(1.5, h * 0.006);
+  for (let k = 0; k < 4; k++) {
+    const f0 = 0.12 + k * 0.2; ctx.beginPath();
+    for (let u = 0; u <= 1.001; u += 0.05) { const [yy, hw] = pos(f0 + u * 0.1); ctx.lineTo(x - hw * 0.9 + u * hw * 1.8, yy + Math.sin(u * Math.PI) * h * 0.03); }
+    ctx.stroke();
+  }
+  // baubles
+  const cols = ['#c0392b', '#e8c27a', '#2f6fd6', '#d65db1', '#f4f4f4'];
+  for (let i = 0; i < NEED; i++) {
+    if (!attached[i]) continue;
+    const f = 0.08 + ((i * 0.381) % 0.8), [yy, hw] = pos(f), bx = x + Math.sin(i * 2.7) * hw * 0.75;
+    const r = h * 0.022;
+    const gr = ctx.createRadialGradient(bx - r * 0.3, yy - r * 0.3, r * 0.1, bx, yy, r);
+    gr.addColorStop(0, '#fff'); gr.addColorStop(0.3, attached[i]); gr.addColorStop(1, '#00000080');
+    ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(bx, yy, r, 0, TAU); ctx.fill();
+  }
+  // lights switch on one by one
+  const N = 46;
+  for (let i = 0; i < N; i++) {
+    const f = (i * 0.618) % 0.92, [yy, hw] = pos(f), lx = x + Math.sin(i * 1.9) * hw * 0.9;
+    const on = Math.max(0.12, Math.min(1, glow * 1.25 * N - (N - 1 - Math.floor(f * N)) * 1 + 1));
+    const tw = 0.6 + 0.4 * Math.abs(Math.sin(t * 2.2 + i));
+    const c = ['#ffd76a', '#ff6b6b', '#8fd3ff', '#ffe9b8', '#9dff8a'][i % 5];
+    ctx.save(); ctx.globalAlpha = on * tw; ctx.shadowColor = c; ctx.shadowBlur = 12 * on; ctx.fillStyle = c;
+    ctx.beginPath(); ctx.arc(lx, yy, Math.max(2, h * 0.009), 0, TAU); ctx.fill(); ctx.restore();
+  }
+  // star lights last
+  if (!starPlaced && !finale) return;
+  const sOn = Math.max(0.25, Math.min(1, (glow - 0.75) * 4));
+  const sy = lvl[tiers - 1].top - h * 0.01;
+  ctx.save(); ctx.translate(x, sy); ctx.rotate(Math.sin(t) * 0.06);
+  if (sOn > 0.5) { const halo = ctx.createRadialGradient(0, 0, 0, 0, 0, h * 0.25); halo.addColorStop(0, `rgba(255,224,138,${0.35 * sOn})`); halo.addColorStop(1, 'rgba(255,224,138,0)'); ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(0, 0, h * 0.25, 0, TAU); ctx.fill(); }
+  ctx.shadowColor = '#ffd76a'; ctx.shadowBlur = (20 + 12 * Math.sin(t * 2)) * sOn;
+  ctx.fillStyle = sOn > 0.5 ? '#ffe08a' : '#8a7a50'; ctx.beginPath();
+  for (let i = 0; i < 10; i++) { const a = i * TAU / 10 - Math.PI / 2, r = (i % 2 ? 0.42 : 1) * h * 0.065; ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r); }
+  ctx.fill(); ctx.restore();
+  if (sOn >= 1 && !starBurst) { starBurst = true; for (let i = 0; i < 90; i++) { const a = rand(0, TAU), v = rand(40, 200); sparks.push({ x, y: sy, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: rand(1, 2), c: ['#ffd76a', '#fff1c9', '#ff9f6b'][i % 3] }); } chime(); }
+}
+function burst() {
+  const x = rand(0.15, 0.85) * W, y = rand(0.12, 0.4) * H;
+  const col = ['#ffd76a', '#ff6b81', '#ff9f6b', '#fff1c9', '#c58bff'][Math.floor(rand(0, 5))];
+  for (let i = 0; i < 70; i++) { const a = rand(0, TAU), s = rand(40, 180); sparks.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: rand(1.2, 2), c: col }); }
+  chime();
+}
+
+let nextBurst = 0;
+function frame(dt) {
+  t += dt; px += (tpx - px) * 0.04; py += (tpy - py) * 0.04;
+  const sky = ctx.createLinearGradient(0, 0, 0, H);
+  sky.addColorStop(0, '#0b1026'); sky.addColorStop(0.55, '#2a0f2a'); sky.addColorStop(1, '#3a1020');
+  ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
+
+  for (const s of stars) { ctx.globalAlpha = 0.3 + 0.6 * Math.sin(t * 1.2 + s.p) ** 2; ctx.fillStyle = '#fff'; ctx.fillRect(s.x * W - px * 6, s.y * H, s.s, s.s); }
+  ctx.globalAlpha = 1;
+
+  // moon
+  const mx = W * 0.8 - px * 10, my = H * 0.14;
+  ctx.save(); ctx.shadowColor = '#fff3d6'; ctx.shadowBlur = 50; ctx.fillStyle = '#fff6e0';
+  ctx.beginPath(); ctx.arc(mx, my, Math.min(W, H) * 0.045, 0, TAU); ctx.fill(); ctx.restore();
+
+  // far hills
+  ctx.fillStyle = '#20142e';
+  ctx.beginPath(); ctx.moveTo(0, H);
+  for (let x = 0; x <= W; x += 20) ctx.lineTo(x, H * 0.66 + Math.sin(x / W * 5 + 1) * H * 0.035 - px * 12);
+  ctx.lineTo(W, H); ctx.fill();
+
+  // back layer
+  const gy0 = H * 0.74, off0 = -px * 0.02;
+  for (const p of pines) if (p.layer === 0) drawPine((p.x + off0) * W, gy0, p.h * H * 0.8, '#162434');
+  for (const h of houses) if (h.layer === 0) drawHouse(h, gy0, 0.75, off0, '#2a1a2e');
+  ctx.fillStyle = '#cdd6ee'; ctx.fillRect(0, gy0, W, H);
+
+
+  // front layer
+  const gy1 = H * 0.86, off1 = -px * 0.05;
+  for (const h of houses) if (h.layer === 1) drawHouse(h, gy1, 1.1, off1, '#3a1d28');
+  for (const p of pines) if (p.layer === 1) drawPine((p.x + off1) * W, gy1 + 4, p.h * H * 1.2, '#10261d');
+  const gg = ctx.createLinearGradient(0, gy1, 0, H); gg.addColorStop(0, '#eef2ff'); gg.addColorStop(1, '#b8c3e6');
+  ctx.fillStyle = gg; ctx.beginPath(); ctx.moveTo(0, gy1);
+  for (let x = 0; x <= W; x += 20) ctx.lineTo(x, gy1 + Math.sin(x / W * 7) * 6);
+  ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.fill();
+
+  const gt = (finale || starPlaced) ? 1 : 0.1 + 0.62 * caught / NEED;
+  glow += (gt - glow) * dt * ((finale || starPlaced) ? 0.45 : 2);
+  bigTree(W * 0.5 - px * 20, H * 0.93, Math.min(H * 0.42, W * 0.9));
+
+  gameFrame(dt);
+
+  // snow
+  ctx.fillStyle = '#fff';
+  for (const f of flakes) {
+    f.y += f.v * dt; f.x += (Math.sin(t + f.p) * 12 + 8) * dt;
+    if (f.y > H + 5) Object.assign(f, newFlake(false)); if (f.x > W + 5) f.x = -5;
+    ctx.globalAlpha = 0.5 + f.r / 6; ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, TAU); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+
+  // finale: fireworks + hearts
+  if (finale) {
+    if (t < fireworksUntil && t > nextBurst) { burst(); nextBurst = t + rand(0.5, 1.1); }
+    if (Math.random() < dt * 2.5) hearts.push({ x: rand(0, W), y: -20, v: -rand(25, 55), s: rand(10, 20), p: rand(0, TAU) });
+  }
+  for (let i = sparks.length - 1; i >= 0; i--) {
+    const s = sparks[i]; s.life -= dt; if (s.life <= 0) { sparks.splice(i, 1); continue; }
+    s.vx *= 0.98; s.vy = s.vy * 0.98 + 60 * dt; s.x += s.vx * dt; s.y += s.vy * dt;
+    ctx.globalAlpha = Math.min(1, s.life); ctx.fillStyle = s.c; ctx.fillRect(s.x, s.y, 2.2, 2.2);
+  }
+  ctx.globalAlpha = 1; ctx.textAlign = 'center';
+  for (let i = hearts.length - 1; i >= 0; i--) {
+    const h = hearts[i]; h.y -= h.v * dt; if (h.y > H + 30) { hearts.splice(i, 1); continue; }
+    ctx.globalAlpha = 0.75; ctx.fillStyle = '#ffd76a'; ctx.font = `${h.s}px serif`;
+    ctx.fillText('✦', h.x + Math.sin(t * 2 + h.p) * 14, h.y);
+  }
+  ctx.globalAlpha = 1;
+}
+
+// ---------- mini snow globe ----------
+const gc = $('globe'), g = gc.getContext('2d');
+const gsnow = Array.from({ length: 140 }, () => ({ x: rand(-0.8, 0.8), y: rand(0.3, 0.55), vx: 0, vy: 0, s: rand(0.008, 0.02), rest: true }));
+let gswirl = 0, wishShown = false, lastShake = 0;
+function gground(x) { return 0.55 - 0.05 * (1 - x * x); }
+function shakeGlobe() {
+  const now = performance.now(); if (now - lastShake < 1200) return; lastShake = now;
+  gswirl = 1; chime();
+  for (const p of gsnow) { p.rest = false; p.vx += rand(-1.2, 1.2); p.vy -= rand(0.4, 1.4); }
+  $('wish').style.opacity = 0;
+  setTimeout(() => { $('wish').textContent = fmt(CONFIG.wish || ''); $('wish').style.opacity = 1; $('globeHint').textContent = 'Shake again anytime ✦'; }, 2000);
+}
+$('globeWrap').onclick = shakeGlobe;
+let lastAcc;
+addEventListener('devicemotion', e => {
+  const a = e.accelerationIncludingGravity; if (!a || a.x == null) return;
+  if (lastAcc && cur === 5 && Math.abs(a.x - lastAcc.x) + Math.abs(a.y - lastAcc.y) + Math.abs(a.z - lastAcc.z) > 22) shakeGlobe();
+  lastAcc = { x: a.x, y: a.y, z: a.z };
+});
+function globeFrame(dt) {
+  for (const p of gsnow) {
+    if (p.rest) continue;
+    if (gswirl > 0) { p.vx += (-p.y * 2 + rand(-1, 1)) * dt * gswirl * 2; p.vy += (p.x * 2 + rand(-1, 1)) * dt * gswirl * 2; }
+    p.vy += 0.15 * dt; const d = 1 - 1.4 * dt; p.vx *= d; p.vy *= d; p.x += p.vx * dt; p.y += p.vy * dt;
+    const r = Math.hypot(p.x, p.y); if (r > 0.95) { p.x *= 0.95 / r; p.y *= 0.95 / r; p.vx *= -0.4; p.vy *= -0.4; }
+    if (p.y > gground(p.x)) { p.y = gground(p.x); p.rest = true; }
+  }
+  gswirl = Math.max(0, gswirl - dt * 0.7);
+  const S = 240; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, 480, 480); g.setTransform(S, 0, 0, S, 240, 240);
+  g.save(); g.beginPath(); g.arc(0, 0, 1, 0, TAU); g.clip();
+  const bg = g.createRadialGradient(0, -0.3, 0.1, 0, 0, 1.1); bg.addColorStop(0, '#2a3f7a'); bg.addColorStop(1, '#101833');
+  g.fillStyle = bg; g.fillRect(-1, -1, 2, 2);
+  // tree
+  g.fillStyle = '#24804a';
+  for (let i = 0; i < 3; i++) { const b = 0.5 - i * 0.15, hw = 0.26 - i * 0.06; g.beginPath(); g.moveTo(-hw, b); g.lineTo(hw, b); g.lineTo(0, b - 0.3); g.fill(); }
+  g.fillStyle = '#ffd76a'; g.beginPath(); g.arc(0, -0.17, 0.05, 0, TAU); g.fill();
+  for (let i = 0; i < 10; i++) { g.globalAlpha = 0.5 + 0.5 * Math.sin(t * 2.5 + i); g.fillStyle = ['#ff5e5e', '#ffd76a', '#6ad1ff'][i % 3]; g.beginPath(); g.arc(Math.sin(i * 2.1) * 0.15 * (1 - i / 14), 0.45 - i * 0.055, 0.016, 0, TAU); g.fill(); }
+  g.globalAlpha = 1;
+  g.fillStyle = '#eef3ff'; g.beginPath(); g.moveTo(-1, gground(-1)); for (let x = -1; x <= 1.01; x += 0.1) g.lineTo(x, gground(x)); g.lineTo(1, 1); g.lineTo(-1, 1); g.fill();
+  g.fillStyle = '#fff'; for (const p of gsnow) { g.beginPath(); g.arc(p.x, p.y, p.s, 0, TAU); g.fill(); }
+  g.restore();
+  g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 0.015; g.beginPath(); g.arc(0, 0, 0.99, 0, TAU); g.stroke();
+  g.strokeStyle = 'rgba(255,255,255,.18)'; g.lineWidth = 0.06; g.lineCap = 'round'; g.beginPath(); g.arc(0, 0, 0.84, Math.PI * 1.12, Math.PI * 1.38); g.stroke();
+}
+
+// ---------- loop ----------
+let prev = performance.now();
+function loop(now) {
+  const dt = Math.min((now - prev) / 1000, 0.05); prev = now;
+  frame(dt); if (cur === 5) globeFrame(dt);
+  requestAnimationFrame(loop);
+}
+globeFrame(0);
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
