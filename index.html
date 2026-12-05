@@ -598,7 +598,11 @@ function frame(dt) {
 
   const gt = (finale || starPlaced) ? 1 : 0.1 + 0.62 * caught / NEED;
   glow += (gt - glow) * dt * ((finale || starPlaced) ? 0.45 : 2);
-  bigTree(W * 0.5 - px * 20, H * 0.93, Math.min(H * 0.42, W * 0.9));
+    // keep the star below the ending text
+  let treeH = Math.min(H * 0.42, W * 0.9);
+  if (finale) treeH = Math.max(H * 0.18, Math.min(treeH, (H * 0.93 - $('finSig').getBoundingClientRect().bottom - 20) / 1.06));
+  frame.th = (frame.th || treeH) + (treeH - (frame.th || treeH)) * Math.min(1, dt * 3);
+  bigTree(W * 0.5 - px * 20, H * 0.93, frame.th);
 
   gameFrame(dt);
 
